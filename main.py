@@ -1,23 +1,100 @@
 #!/usr/bin/env python3
-"""Write a Santal 33-inspired kitchen perfumery formula to /output/entry.txt."""
+"""Kitchen Perfumery: an inspired-by Santal 33 formula, weighed in grams.
 
-LINES = [
-    "Santal Bench 33 - inspired-by EDP (10.00 g)",
-    "Top: cardamom oil 0.30 g, bergamot FCF 0.20 g, violet leaf absolute (10% in DPG) 0.10 g.",
-    "Heart: Hedione 1.20 g, alpha-isomethyl ionone 0.60 g, cypriol oil 0.15 g.",
-    "Base: Sandalore 2.20 g, Iso E Super 2.00 g, Ebanol 0.80 g, galaxolide 0.80 g, Virginia cedarwood 0.70 g, ambroxan 0.60 g, Javanol 0.25 g, isobutyl quinoline (1% in DPG) 0.10 g.",
-    "Total: 0.60 + 1.95 + 7.45 = 10.00 g. Creamy sandalwood leads; ionone adds iris-violet powder, cypriol/quinoline a dry leather shadow.",
-    "On a 0.01 g scale, warm-dissolve ambroxan/galaxolide in Sandalore/Iso E Super, add base, heart, then top; stir, seal, macerate 7 days dark/cool.",
-    "Dilute 15% EDP: 1.50 g concentrate + 8.50 g perfumer's alcohol; rest 14 days (shake daily week 1), chill-filter into a dark spray bottle.",
-    "Safety: check supplier SDS/IFRA limits; bergamot must be FCF. Patch-test one spray inside the elbow for 24-48 h; use only with no redness/itch. Avoid broken skin, eyes and flame; stop if irritated.",
+The program prints one concise recipe card to /output/entry.txt.
+The concentrate is built to exactly 20.00 g, then diluted with
+80.00 g of perfumer's alcohol for a 100 g bottle at 20% strength,
+so every number on the card can be checked on a kitchen scale.
+"""
+
+# (note name, grams) grouped the way a perfumer weighs them out:
+# heavy base materials first in the beaker, bright top notes last,
+# so the volatile cardamom and bergamot are not lost while stirring.
+TOP = [
+    ("cardamom CO2", 0.60),
+    ("bergamot FCF", 0.80),
+    ("violet leaf abs.", 0.10),
 ]
 
+HEART = [
+    ("iris butter", 0.50),
+    ("papyrus oil", 0.70),
+    ("Virginia cedar", 2.20),
+]
 
-def main() -> None:
-    text = "\n".join(LINES) + "\n"
-    assert 1 <= len(text) <= 1000, len(text)
-    with open("/output/entry.txt", "w", encoding="utf-8") as fh:
-        fh.write(text)
+BASE = [
+    ("sandalwood (AU)", 3.00),
+    ("Javanol", 1.60),
+    ("Iso E Super", 6.00),
+    ("Ambroxan", 2.00),
+    ("Cashmeran", 1.50),
+    ("leather accord", 0.60),
+    ("vanillin", 0.40),
+]
+
+CONCENTRATE_G = 20.00
+ALCOHOL_G = 80.00
+
+
+def group_line(label, notes):
+    """Render one note group as 'Label: name 0.00 g; name 0.00 g'."""
+    parts = [f"{name} {grams:.2f} g" for name, grams in notes]
+    return f"{label}: " + "; ".join(parts)
+
+
+def total(notes):
+    return round(sum(grams for _name, grams in notes), 2)
+
+
+def build_card():
+    top_g = total(TOP)
+    heart_g = total(HEART)
+    base_g = total(BASE)
+    concentrate = round(top_g + heart_g + base_g, 2)
+    assert concentrate == CONCENTRATE_G, concentrate
+    bottle = round(concentrate + ALCOHOL_G, 2)
+    lines = [
+        "Santal Bench 33 - inspired-by EDP, 100 g (20% concentrate)",
+        f"Concentrate {concentrate:.2f} g:",
+        group_line("Top", TOP),
+        group_line("Heart", HEART),
+        group_line("Base", BASE),
+        (
+            f"Adds up: top {top_g:.2f} + heart {heart_g:.2f} + "
+            f"base {base_g:.2f} = {concentrate:.2f} g."
+        ),
+        (
+            f"Dilution: stir into {ALCOHOL_G:.2f} g perfumer's alcohol "
+            f"(96% ethanol); {concentrate:.0f} + {ALCOHOL_G:.0f} = "
+            f"{bottle:.0f} g, 20% EDP."
+        ),
+        (
+            "Method: weigh base into amber glass, warm gently to "
+            "dissolve Ambroxan/vanillin, stir in heart, top last; rest "
+            "48 h, dilute, shake daily a week, macerate dark/cool "
+            "4-6 weeks; chill, filter if hazy, rest a week."
+        ),
+        (
+            "Wear: creamy sandalwood leads, dry cedar-papyrus, "
+            "violet-cardamom lift, soft leather-Ambroxan drydown."
+        ),
+        (
+            "Patch test: one spray inside the elbow, wait 24-48 h; stop "
+            "if redness or itching. Avoid eyes/broken skin; flammable. "
+            "Home blend, not for sale - follow supplier IFRA limits."
+        ),
+    ]
+    return "\n".join(lines) + "\n"
+
+
+def main():
+    import os
+
+    card = build_card()
+    assert 1 <= len(card) <= 1000, len(card)
+    os.makedirs("/output", exist_ok=True)
+    with open("/output/entry.txt", "w", encoding="utf-8") as handle:
+        handle.write(card)
 
 
 if __name__ == "__main__":
